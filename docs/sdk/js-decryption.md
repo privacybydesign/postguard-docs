@@ -13,17 +13,27 @@ For `{ uuid }`, the result depends on how the payload was uploaded: `Sealed.uplo
 
 ## Inspect before decrypt
 
-The `Opened` builder supports inspecting the encrypted header without decrypting. This is useful for showing who the message is from and which recipients can decrypt it, before the Yivi session starts.
+The `Opened` builder supports inspecting the encrypted header without decrypting. This is useful for showing who the message claims to be from and which recipients can decrypt it, before the Yivi session starts.
 
 ```ts
 const opened = pg.open({ uuid });
 const info = await opened.inspect();
 // info.recipients: ['alice@example.com', 'info@organisation.nl']
-// info.sender: { email: 'bob@example.com', attributes: [...] }
+// info.claimedSender: { email: 'bob@example.com', attributes: [...] }
 // info.policies: Map with raw policy data
 ```
 
 The unsealer is cached after `inspect()`, so a following `decrypt()` reuses it without re-downloading.
+
+::: warning The claimed sender is not verified
+`claimedSender` is read off the header before anything is decrypted. Its signature over the header verifies, but nothing binds it to the ciphertext yet, so do not show it as a verified sender: no tick, and wording such as "claims to be from". It carries the sender's public attributes only. The `sender` that `decrypt()` returns is the identity the unsealer verified, and the one to present as such.
+:::
+
+::: warning Breaking change in v3
+Prior to `@e4a/pg-js@3.0.0` this field was called `sender`. In 1.x and 2.x it also came back with `email: null` and an empty `attributes` list for every container, so code that read `info.sender.email` never saw an address. Since 3.0.0, `claimedSender.email` and `claimedSender.attributes` are filled in.
+
+`decrypt()`'s `sender` also changed in 3.0.0: it is `null` when the unsealer verified no sender, where 2.x fell back to the claimed one.
+:::
 
 ## Decrypt from Cryptify UUID
 

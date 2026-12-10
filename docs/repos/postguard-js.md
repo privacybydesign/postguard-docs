@@ -53,7 +53,7 @@ const bytes = await sealed.toBytes();                        // encrypt + buffer
 
 // Decrypt: nothing happens until .inspect() or .decrypt()
 const opened = pg.open({ uuid });
-const info = await opened.inspect();                  // peek at recipients and sender
+const info = await opened.inspect();                  // peek at recipients and the claimed sender
 const result = await opened.decrypt({ element: '#yivi-web' });
 result.download();
 ```
@@ -122,8 +122,10 @@ const encrypted = await sealed.toBytes();
 const opened = pg.open({ uuid: 'the-file-uuid' });
 const info = await opened.inspect();
 // info.recipients: ['bob@example.com']
-// info.sender: { email: 'alice@example.com', attributes: [...] }
+// info.claimedSender: { email: 'alice@example.com', attributes: [...] }
 ```
+
+`claimedSender` is what the header claims, before anything is decrypted. Do not show it as verified; `decrypt()` returns the verified `sender`. Before `@e4a/pg-js@3.0.0` the field was called `sender`. See [Decryption](/sdk/js-decryption#inspect-before-decrypt).
 
 ### Decrypt from Cryptify UUID (Yivi web)
 
